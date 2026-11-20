@@ -1,13 +1,15 @@
+import './helpers/stub_jwks_rsa';
 import { test, expect } from '@playwright/test';
-import admin from 'firebase-admin';
+import { deleteApp, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 import { AudienceService } from '../../src/backend/services/audience_service';
 import { fakeServiceAccountBase64 } from './helpers/fake_google_credentials';
 
 /**
  * Characterization tests for the Audience feature. They exercise the real
- * firebase-admin SDK for initialisation (default export, `apps`, `credential.cert`,
- * `auth`) and stub only the network call (`listUsers`), so they flag breakage
+ * firebase-admin SDK for initialisation (`getApps`, `initializeApp`, `cert`,
+ * `getAuth`) and stub only the network call (`listUsers`), so they flag breakage
  * from a firebase-admin or uuid upgrade.
  */
 
@@ -46,26 +48,26 @@ test.describe('AudienceService', () => {
   test('initialises the real Firebase Admin app from the encoded credentials', () => {
     const service = new AudienceService();
     expect(service).toBeTruthy();
-    expect(admin.apps.length).toBeGreaterThan(0);
-    expect(admin.apps[0]?.options.credential).toBeTruthy();
+    expect(getApps().length).toBeGreaterThan(0);
+    expect(getApps()[0]?.options.credential).toBeTruthy();
   });
 
   test('reuses an existing Firebase app instead of initialising twice', () => {
     new AudienceService();
-    const before = admin.apps.length;
+    const before = getApps().length;
     new AudienceService();
-    expect(admin.apps.length).toBe(before);
+    expect(getApps().length).toBe(before);
   });
 
-  test('admin.auth(app) exposes listUsers', () => {
+  test('getAuth(app) exposes listUsers', () => {
     new AudienceService();
-    const auth = admin.auth(admin.apps[0]!);
+    const auth = getAuth(getApps()[0]!);
     expect(typeof auth.listUsers).toBe('function');
   });
 
   test('throws a clear error when the credentials variable is missing', async () => {
     const saved = process.env.FIREBASE_SERVICE_ACCOUNT_KEY_JSON;
-    await Promise.all(admin.apps.map((app) => app?.delete()));
+    await Promise.all(getApps().map((app) => deleteApp(app)));
     delete process.env.FIREBASE_SERVICE_ACCOUNT_KEY_JSON;
     try {
       expect(() => new AudienceService()).toThrow(/FIREBASE_SERVICE_ACCOUNT_KEY_JSON/);

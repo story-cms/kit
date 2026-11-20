@@ -22,6 +22,8 @@ export default defineConfig({
     vue(),
     dts({
       tsconfigPath: 'tsconfig.frontend.json',
+      // Keep declarations under dist/frontend/src/** (the layout vite-plugin-dts v4 produced)
+      entryRoot: '.',
     }),
     uiTypesEntry(),
   ],
