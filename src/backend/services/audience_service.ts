@@ -1,6 +1,11 @@
-import admin from 'firebase-admin';
-import { type App, type ServiceAccount } from 'firebase-admin/app';
-import { Auth, type UserRecord } from 'firebase-admin/auth';
+import {
+  type App,
+  type ServiceAccount,
+  cert,
+  getApps,
+  initializeApp,
+} from 'firebase-admin/app';
+import { type Auth, type UserRecord, getAuth } from 'firebase-admin/auth';
 import { DateTime } from 'luxon';
 
 import type { AudienceUsersPageResponse, AudienceMeta } from '../../types.js';
@@ -97,16 +102,17 @@ export class AudienceService {
    * Initializes and returns the Firebase Admin SDK client.
    */
   private initializeClient(): App {
-    if (admin.apps && admin.apps.length > 0 && admin.apps[0]) {
-      return admin.apps[0];
+    const existing = getApps()[0];
+    if (existing) {
+      return existing;
     }
 
     const credentials: ServiceAccount = getCredentialsFrom(
       'FIREBASE_SERVICE_ACCOUNT_KEY_JSON',
     );
 
-    return admin.initializeApp({
-      credential: admin.credential.cert(credentials),
+    return initializeApp({
+      credential: cert(credentials),
     });
   }
 
@@ -114,7 +120,7 @@ export class AudienceService {
    * Returns the Firebase Auth instance.
    */
   private getAuthService(): Auth {
-    return admin.auth(this.app);
+    return getAuth(this.app);
   }
 
   private escapeCsvField(value: unknown): string {
